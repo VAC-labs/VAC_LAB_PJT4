@@ -1,0 +1,151 @@
+:root {
+  --blue: #1565f5;
+  --blue-dark: #0f52d4;
+  --red: #e5383b;
+  --amber: #b45309;
+  --ink: #111827;
+  --ink-2: #374151;
+  --muted: #6b7280;
+  --line: #e5e7eb;
+  --line-2: #eef0f3;
+  --bg: #f6f7f9;
+  --head-bg: #fafbfc;
+  --tint: #eef4ff;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+
+.app { display: flex; flex-direction: column; min-height: 100vh; min-width: 1100px; }
+
+/* ── 상단 바 (가치형성요인 비교와 동일) ── */
+.topbar { display: flex; align-items: center; height: 62px; padding: 0 18px; border-bottom: 1px solid var(--line); flex: none; background: #fff; position: sticky; top: 0; z-index: 20; }
+.logo-btn { border: 0; background: none; padding: 4px; margin-left: -4px; cursor: pointer; border-radius: 8px; display: flex; }
+.logo-btn:hover { background: #f1f4f9; }
+.divider { width: 1px; height: 26px; background: var(--line); margin: 0 20px 0 18px; }
+.topbar h1 { font-size: 20px; font-weight: 700; margin: 0; letter-spacing: -0.3px; }
+.company { margin-left: auto; font-size: 12px; font-weight: 400; color: #8b919a; letter-spacing: -0.1px; }
+
+
+/* ── 메뉴 드로워 (가치형성요인 비교와 공통) ── */
+.drawer-root { position: fixed; inset: 0; z-index: 100; pointer-events: none; }
+.drawer-root.open { pointer-events: auto; }
+.drawer-backdrop { position: absolute; inset: 0; background: rgba(15, 23, 42, .45); opacity: 0; transition: opacity .2s ease; }
+.drawer-root.open .drawer-backdrop { opacity: 1; }
+.drawer { position: absolute; top: 0; left: 0; bottom: 0; width: 340px; background: #fff; box-shadow: 8px 0 30px rgba(0,0,0,.12); transform: translateX(-100%); transition: transform .25s ease; display: flex; flex-direction: column; }
+.drawer-root.open .drawer { transform: none; }
+.drawer-root:not(.open) .drawer { box-shadow: none; visibility: hidden; transition: transform .25s ease, visibility 0s .25s; }
+.drawer-head { display: flex; align-items: center; gap: 12px; padding: 18px 18px 16px; border-bottom: 1px solid var(--line); }
+.drawer-company { font-weight: 700; font-size: 15px; }
+.drawer-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.drawer-close { margin-left: auto; width: 32px; height: 32px; border: 0; background: none; font-size: 24px; line-height: 1; color: var(--muted); cursor: pointer; border-radius: 6px; }
+.drawer-close:hover { background: #f3f4f6; }
+.drawer-list { list-style: none; margin: 0; padding: 10px; overflow: auto; }
+.drawer-item { display: flex; align-items: center; gap: 10px; padding: 13px 12px; border-radius: 8px; text-decoration: none; color: var(--ink); font-size: 14.5px; }
+a.drawer-item:hover { background: #f3f6fc; }
+.drawer-item.current { background: #eef4ff; }
+.drawer-item.current .drawer-title { color: var(--blue); font-weight: 700; }
+.drawer-item.disabled { color: #9ca3af; cursor: default; }
+.drawer-num { width: 18px; font-size: 12px; color: #9ca3af; text-align: right; }
+.drawer-tag { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 10px; flex: none; }
+.tag-부동산 { background: #f1f5f9; color: #475569; }
+.tag-토지 { background: #ecfdf3; color: #15803d; }
+.tag-건물 { background: #fef3e2; color: #b45309; }
+.drawer-item.disabled .drawer-tag { opacity: .6; }
+.drawer-title { flex: 1; }
+.drawer-badge { font-size: 11px; font-weight: 700; color: #fff; background: var(--blue); padding: 2px 7px; border-radius: 10px; }
+.drawer-soon { font-size: 11px; color: #9ca3af; }
+.drawer-arrow { color: #9ca3af; font-size: 15px; transition: transform .15s, color .15s; }
+a.drawer-item:hover .drawer-arrow { color: var(--blue); transform: translateX(3px); }
+
+
+/* ════════════════════════════════════════════════════════════
+   원본(VAAS 건물 재조달원가 분석) 화면을 가치형성요인 비교 스타일로
+   ════════════════════════════════════════════════════════════ */
+body { font-size: 14px; }
+.app { min-height: 100vh; min-width: 1100px; }
+
+/* 상단 바: 원본 header 규칙 덮어쓰기 */
+header.topbar { height: 62px; gap: 0; padding: 0 18px; background: #fff; border-bottom: 1px solid var(--line); }
+header.topbar img { height: 34px; width: auto; object-fit: contain; }
+header.topbar .divider { width: 1px; height: 26px; background: var(--line); margin: 0 20px 0 18px; }
+header.topbar h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+
+/* 레이아웃: 왼쪽 입력 사이드바(고정) + 오른쪽 결과 */
+.vaas-root main { grid-template-columns: 380px minmax(0, 1fr); min-height: calc(100vh - 62px); background: linear-gradient(90deg, #fff 0 379px, var(--line) 379px 380px, var(--bg) 380px); }
+.pdf-sheet.vaas-root main { background: var(--bg); }
+.vaas-root aside { background: #fff; border-right: 1px solid var(--line); padding: 20px 18px 24px; position: sticky; top: 62px; align-self: start; height: calc(100vh - 62px); overflow: auto; }
+.vaas-root aside section + section { margin-top: 24px; }
+.vaas-root aside h2 { font-size: 15px; font-weight: 700; color: var(--ink); margin-bottom: 10px; }
+.vaas-root .workspace { padding: 20px 22px 28px; }
+
+/* 입력 요소 */
+.vaas-root input, .vaas-root textarea, .vaas-root select { border-color: #d1d5db; border-radius: 6px; color: var(--ink); }
+.vaas-root input:focus, .vaas-root textarea:focus, .vaas-root select:focus { outline: 2px solid #bcd3ff; outline-offset: -1px; border-color: var(--blue); box-shadow: none; }
+.vaas-root #address { height: 42px; min-height: 42px; border: 1px solid #d1d5db; padding: 0 74px 0 12px; }
+.vaas-root #address::placeholder { color: #9ca3af; }
+.vaas-root #address-confirm { top: 5px; right: 5px; height: 32px; width: 60px; border-radius: 5px; font-weight: 700; }
+.vaas-root .info input, .vaas-root .land-price-field { background: var(--bg); border-color: var(--line); }
+.vaas-root .info label, .vaas-root .building-select label { color: var(--muted); font-size: 13px; }
+.vaas-root #roadview, .vaas-root .photo-box { border-radius: 8px; border-color: #c9d7f2; background: #f7faff; }
+.vaas-root .photo-mode label { font-size: 13px; color: var(--ink-2); }
+.vaas-root .choose-photos { height: 28px; padding: 0 10px; border: 1px solid #d1d5db; border-radius: 6px; background: #f9fafb; color: var(--ink-2); font-size: 12px; cursor: pointer; }
+.vaas-root .choose-photos:hover { background: #f1f3f5; }
+
+/* 버튼 */
+.vaas-root .primary, .vaas-root .analyze-button { background: var(--blue); border-radius: 6px; font-weight: 700; }
+.vaas-root .primary:hover, .vaas-root .analyze-button:hover { background: var(--blue-dark); }
+.vaas-root .primary:disabled, .vaas-root .analyze-button:disabled { opacity: 1; background: #dce5f4; color: #8396b6; cursor: progress; }
+.vaas-root .sidebar-analysis #analyze { height: 42px; }
+.vaas-root .export-button { height: 42px; padding: 0 16px; font-size: calc(1rem - 2pt); border: 1px solid #d1d5db; border-radius: 6px; background: #f9fafb; color: var(--ink-2); }
+.vaas-root .export-button:hover { background: #f1f3f5; }
+.vaas-root .export-button svg { color: #c0392b; }
+.vaas-root .result-footer { padding-top: 26px; }
+
+/* 결과 카드 */
+.vaas-root .panel { border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; margin-bottom: 20px; }
+.vaas-root .panel h2 { font-size: 16px; font-weight: 700; letter-spacing: -0.2px; }
+.vaas-root .analysis-label, .vaas-root .chart-heading h3.analysis-label { color: var(--ink-2); font-size: 13.5px; font-weight: 700; }
+.vaas-root .ref { background: var(--tint); color: var(--blue); font-weight: 700; border-radius: 4px; }
+.vaas-root #selected-purpose { color: var(--blue); font-weight: 600; }
+
+/* 표 */
+.vaas-root .table-wrap { border-color: var(--line); border-radius: 8px; }
+.vaas-root th, .vaas-root td { border-color: var(--line-2); }
+.vaas-root th { background: var(--head-bg); color: var(--ink-2); font-size: 13px; }
+.vaas-root td { color: var(--ink); }
+.vaas-root tbody th { background: #fcfcfd; }
+.vaas-root .column-filter { border-color: var(--line); color: var(--ink-2); }
+.vaas-root .cost-table-wrap .ai-preview-row td { background: var(--tint); }
+.vaas-root .ai-recommend { border-radius: 10px; padding: 2px 8px; background: var(--blue); border-color: var(--blue); color: #fff; }
+.vaas-root .cost-table-wrap .ai-preview-row .ai-recommend { color: #fff; }
+.vaas-root .material-undetermined { color: #9ca3af; }
+.vaas-root .material-read { color: var(--blue); font-weight: 700; }
+
+/* 분석 박스 */
+.vaas-root .rich-analysis, .vaas-root .analysis-box { background: #fff; border-color: var(--line); border-radius: 8px; }
+.vaas-root .analysis-chart-layout .chart-scroll { background: #fff; border-color: var(--line); border-radius: 8px; }
+.vaas-root .empty-message { background: #fff; border-color: var(--line); border-radius: 8px; color: var(--muted); }
+.vaas-root .note { color: #9ca3af; }
+.vaas-root #cost-loading, .vaas-root #material-loading { color: var(--blue); font-size: 13px; font-weight: 600; margin-left: 10px; }
+
+/* 요항표 팝업 */
+.building-summary-modal { border-radius: 10px; }
+.building-summary-modal .summary-print { background: var(--blue); border-radius: 6px; }
+
+/* PDF 시트(html2canvas)에 들어가는 상단 바 */
+.pdf-sheet header.topbar { position: static; }
+.pdf-sheet header.topbar .logo-btn { padding: 0; }
+.pdf-sheet.vaas-root aside { position: static; height: auto; overflow: visible; }
+
+@media print {
+  .drawer-root { display: none !important; }
+}
