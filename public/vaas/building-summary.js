@@ -7,6 +7,19 @@
  modal.setAttribute('aria-labelledby','building-summary-title');
  modal.innerHTML='<div class="summary-header"><h2 id="building-summary-title">건물요항표</h2><button type="button" class="summary-close" aria-label="닫기">×</button></div><div class="summary-preview"><article class="summary-paper"><h1>( 건 물 ) 감정평가요항표</h1><div class="summary-rule"></div><table class="summary-table"><colgroup><col style="width:21%"><col></colgroup><thead><tr><th>기 재 사 항</th><th>내 역</th></tr></thead><tbody></tbody></table><div class="summary-bottom-rule"></div></article></div><div class="summary-footer"><button type="button" class="summary-cancel">닫기</button><button type="button" class="summary-print">PDF 인쇄</button></div>';
  document.body.append(modal);
+ // 화면에서만 보이는 데이터 출처 (PDF 인쇄 제외)
+ const SOURCES=[
+  ['건물의 구조','구조·지붕·층수: 국토교통부 건축HUB 건축물대장 표제부 / 외벽·창호: 건물 사진 AI 판독(Claude) — 「건물 주요 마감재」 판독 결과'],
+  ['부합물 및 종물관계','기본 문구'],
+  ['공부와의 차이','기본 문구'],
+  ['이용상태','주용도: 건축물대장 표제부 / 층별 용도: 건축물대장 층별개요(기타용도 우선)'],
+  ['부대설비','기본 문구'],
+  ['임대사항','기본 문구'],
+  ['기타사항','기본 문구']];
+ const sources=document.createElement('section');sources.className='summary-sources';
+ sources.innerHTML='<h3>데이터 출처</h3><p class="summary-sources-note">화면 확인용이며 PDF 인쇄에는 나오지 않습니다.</p><dl></dl>';
+ SOURCES.forEach(([label,text])=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=text;sources.querySelector('dl').append(dt,dd);});
+ modal.querySelector('.summary-preview').append(sources);
  const rows=[['건물의 구조',''],['부합물 및 종물관계','후첨 “지적 및 건물개황도” 참조'],['공부와의 차이','물적 동일성이 인정됨.'],['이용상태',''],['부대설비','기본 전기설비, 위생 및 급배수설비, 냉난방설비, 화재탐지 및 소화설비, 승강기설비, 주차설비 등이 구비되어 있으며, 관리상태는 양호함.'],['임대사항','임대 미상임.'],['기타사항','없음.']];
  const fields=rows.map(([label,value])=>{
   const row=document.createElement('tr'),head=document.createElement('th'),cell=document.createElement('td'),input=document.createElement('textarea');
