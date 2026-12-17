@@ -8,7 +8,7 @@ import {
   standardLandsInBox,
   type Parcel,
 } from "@/lib/server/vworld";
-import { nearestBusStop } from "@/lib/server/kakao";
+import { nearestBusStop } from "@/lib/server/bus";
 import { parsePnu } from "@/lib/pnu";
 import { centroidLonLat, contact, distanceMeters, projector, type LonLat } from "@/lib/geo";
 
@@ -43,6 +43,7 @@ const ENV = [/envrn/, /srnd/, /envir/, /arnd/, /주위환경/];
 const YEAR = [/^stdryear$/, /year/];
 
 /* ── 주위환경: 용도지역·이용상황이 같은 가장 가까운 표준지 ── */
+let debugSample: Record<string, unknown> | null = null;
 async function nearestStandardLand(pnu: string, origin: LonLat, zone: string, use: string, errors: string[]) {
   for (const deg of [0.012, 0.035]) {
     const lands = await standardLandsInBox(origin[0] - deg * 1.25, origin[1] - deg, origin[0] + deg * 1.25, origin[1] + deg);
@@ -60,8 +61,9 @@ async function nearestStandardLand(pnu: string, origin: LonLat, zone: string, us
       for (const l of lands) Object.assign(l.props, byPnu.get(l.pnu) || {});
     }
     const sample = lands[0].props;
+    debugSample = sample;
     if (!pick(sample, ENV) && !lands.some((l) => pick(l.props, ENV))) {
-      errors.push(`표준지 주위환경 항목을 찾지 못했습니다 (항목: ${Object.keys(sample).slice(0, 40).join(", ")})`);
+      errors.push(`표준지 주위환경 항목을 찾지 못했습니다 (항목: ${Object.keys(sample).join(", ")})`);
       return null;
     }
     const matches = lands
@@ -117,7 +119,9 @@ async function roadContacts(subject: Parcel) {
     const prev = bySide.get(c.direction);
     if (!prev || c.length > prev.length) bySide.set(c.direction, c);
   }
-  return [...bySide.values()].sort((a, b) => (b.width || 0) - (a.width || 0) || b.length - a.length).slice(0, 2);
+  return [...bySide.values()]
+    .filter((c) => c.width === null || c.width >= 2)
+    .sort((a, b) => (b.width || 0) - (a.width || 0) || b.length - a.length);
 }
 
 function widthText(w: number | null) {
@@ -149,11 +153,12 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: (e as Error).message }, { status: 400 });
   }
   const errors: string[] = [];
+  debugSample = null;
   const [chr, uses, subject, bus] = await Promise.all([
     settle(landCharacteristics(pnu), "토지특성", errors),
     settle(landUses(pnu), "토지이용계획", errors),
     settle(parcelByPnu(pnu), "지적도", errors),
-    lat && lon ? settle(nearestBusStop(lon, lat), "버스정류장", errors) : Promise.resolve(undefined),
+    lat && lon ? settle(nearestBusStop(Number(lon), Number(lat), pnu.startsWith("11")), "버스정류장", errors) : Promise.resolve(undefined),
   ]);
 
   const origin: LonLat | null =
@@ -182,7 +187,8 @@ export async function GET(req: Request) {
       : null,
     environment,
     planning,
-    road: { text: contacts ? roadText(contacts, roadSide) : null, contacts: contacts || [], roadSide },
+    road: { text: contacts ? roadText(/한면/.test(roadSide) ? contacts.slice(0, 1) : contacts.slice(0, 2), roadSide) : null, contacts: contacts || [], roadSide },
+    ...(sp.get("debug") ? { debugSample } : {}),
     bus: bus ?? null,
     busChecked: bus !== undefined && !errors.some((e) => e.startsWith("버스정류장")),
     errors,

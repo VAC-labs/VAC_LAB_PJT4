@@ -21,7 +21,7 @@ async function call(op: string, pnu: string, extra: Record<string, string> = {})
   let res: Response | null = null;
   for (let attempt = 0; attempt < 4; attempt++) {
     res = await fetch(`${HUB}/${op}?${q}`, { next: { revalidate: 86400 } });
-    if (res.status !== 429) break;
+    if (res.status !== 429 && res.status < 500) break;
     await new Promise((r) => setTimeout(r, 700 * (attempt + 1)));
   }
   if (res?.status === 429) throw new Error("건축물대장 조회 한도를 초과했습니다. 잠시 후 다시 시도해 주세요.");
