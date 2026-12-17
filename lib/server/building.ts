@@ -39,11 +39,12 @@ async function call(op: string, pnu: string, extra: Record<string, string> = {})
   return { list, total: Number(body?.totalCount || list.length) };
 }
 
-async function callAll(op: string, pnu: string) {
-  const first = await call(op, pnu);
+async function callAll(op: string, pnu: string, size = 100) {
+  const rows = { numOfRows: String(size) };
+  const first = await call(op, pnu, rows);
   const all = [...first.list];
-  const pages = Math.min(Math.ceil(first.total / 100), 20);
-  for (let p = 2; p <= pages; p++) all.push(...(await call(op, pnu, { pageNo: String(p) })).list);
+  const pages = Math.min(Math.ceil(first.total / size), 30);
+  for (let p = 2; p <= pages; p++) all.push(...(await call(op, pnu, { ...rows, pageNo: String(p) })).list);
   return all;
 }
 
@@ -97,29 +98,10 @@ function floorUsesByBuilding(rows: any[]) {
 /** 표제부 → 동별 건물 정보 (주건축물 먼저, 연면적 큰 순) */
 export const buildingDebug: { floors: unknown } = { floors: null };
 
-/** 층별개요 응답 형태 확인용 */
-export async function probeFloors(pnu: string) {
-  const key = process.env.DATA_GO_KR_KEY || "";
-  const p = parsePnu(pnu);
-  const base = { serviceKey: key, sigunguCd: p.bcode.slice(0, 5), bjdongCd: p.bcode.slice(5, 10), platGbCd: p.mountain ? "1" : "0", bun: p.bun, ji: p.ji };
-  const variants: Record<string, string>[] = [
-    { _type: "json", numOfRows: "10", pageNo: "1" },
-    { numOfRows: "10", pageNo: "1" },
-    { _type: "json", numOfRows: "100", pageNo: "1" },
-  ];
-  const out = [];
-  for (const v of variants) {
-    const res = await fetch(`${HUB}/getBrFlrOulnInfo?${new URLSearchParams({ ...base, ...v })}`, { cache: "no-store" });
-    const t = await res.text();
-    out.push({ v, status: res.status, len: t.length, head: t.slice(0, 300) });
-  }
-  return out;
-}
-
 export async function buildingsByPnu(pnu: string): Promise<BuildingItem[]> {
   const [titles, floorRows] = await Promise.all([
     callAll("getBrTitleInfo", pnu),
-    callAll("getBrFlrOulnInfo", pnu).catch((e) => {
+    callAll("getBrFlrOulnInfo", pnu, 10).catch((e) => {
       console.error("층별개요", e);
       buildingDebug.floors = String((e as Error).message);
       return [] as any[];
