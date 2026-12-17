@@ -70,10 +70,15 @@ async function nearestStandardLand(pnu: string, origin: LonLat, zone: string, us
         use: pick(l.props, USE)?.value || "",
         dist: distanceMeters(origin, l.point as LonLat),
       }))
-      .filter((m) => norm(m.zone) === norm(zone) && norm(m.use) === norm(use))
+      .filter((m) => norm(m.zone) === norm(zone))
       .sort((a, b) => a.dist - b.dist);
+    // 이용상황이 같은 표준지 우선, 없으면 같은 계열(상업·주거·공업 등)
+    const group = (u: string) => norm(u).replace(/(용|기타|나지)$/g, "").slice(0, 2);
+    const exact = matches.filter((m) => norm(m.use) === norm(use));
+    const similar = exact.length ? [] : matches.filter((m) => group(m.use) && group(m.use) === group(use));
+    const picked = exact.length ? exact : similar;
     // 가까운 순으로 주위환경이 있는 표준지 (최대 3곳 확인)
-    for (const m of matches.slice(0, 3)) {
+    for (const m of picked.slice(0, 3)) {
       const env = await standardLandEnvironment(m.l.pnu);
       if (!env?.environment) continue;
       return {
@@ -83,11 +88,12 @@ async function nearestStandardLand(pnu: string, origin: LonLat, zone: string, us
         zone: m.zone,
         usage: m.use,
         distance: Math.round(m.dist),
+        similar: !exact.length,
         address: [String(m.l.props.ldCodeNm || ""), String(m.l.props.mnnmSlno || "")].filter(Boolean).join(" "),
       };
     }
-    if (matches.length) {
-      errors.push(`주위환경: 가까운 표준지 ${matches.slice(0, 3).map((m) => m.l.pnu).join(", ")}의 주위환경 값이 없습니다.`);
+    if (picked.length) {
+      errors.push(`주위환경: 가까운 표준지 ${picked.slice(0, 3).map((m) => m.l.pnu).join(", ")}의 주위환경 값이 없습니다.`);
       return null;
     }
   }

@@ -39,7 +39,7 @@
   try{const response=await fetch('/api/land-summary?'+new URLSearchParams({pnu:address.id,...(point?{lat:point.y,lon:point.x}:{})}),{signal:controller.signal,cache:'no-store'});data=await response.json();if(!response.ok)throw Error(data.error||'토지정보 조회 실패');}catch(error){if(error.name!=='AbortError')errors.push(error.message);}
   if(token!==revision||!modal.open)return;
   if(data){errors.push(...(data.errors||[]));const land=data.characteristics;
-   if(data.environment){const env=data.environment;put(1,'본건의 주위환경은 '+env.text+'임.');fields[1].title='표준지 '+[env.address,env.pnu].filter(Boolean).join(' ')+' · '+[env.year?env.year+'년':'',env.zone,env.usage,env.distance!=null?'직선거리 약 '+env.distance+'m':''].filter(Boolean).join(' · ');}else put(1,'확인 필요');
+   if(data.environment){const env=data.environment;put(1,'본건의 주위환경은 '+env.text+'임.');fields[1].title=(env.similar?'※ 이용상황이 같은 표준지가 없어 같은 계열 표준지 사용 · ':'')+'표준지 '+[env.address,env.pnu].filter(Boolean).join(' ')+' · '+[env.year?env.year+'년':'',env.zone,env.usage,env.distance!=null?'직선거리 약 '+env.distance+'m':''].filter(Boolean).join(' · ');}else put(1,'확인 필요');
    put(3,data.planning?data.planning.replace(/\.+$/,''):'토지이음 열람자료 확인 필요');fields[3].title='출처 · 토지이음 열람자료';
    const road=(land&&land.roadSideCodeNm)||data.road?.roadSide||'';
    if(land){put(4,shapeText(land)||'확인 필요');}

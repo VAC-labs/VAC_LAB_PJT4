@@ -11,7 +11,17 @@ export const busDebug: { last: string } = { last: "" };
 export async function nearestBusStop(lon: number, lat: number, inSeoul: boolean) {
   const key = process.env.DATA_GO_KR_KEY;
   if (!key) throw new Error("DATA_GO_KR_KEY 환경변수가 없습니다.");
-  const stops = inSeoul ? await seoul(key, lon, lat) : await tago(key, lon, lat);
+  let stops: { name: string; lon: number; lat: number }[] = [];
+  for (let attempt = 0; ; attempt++) {
+    try {
+      stops = inSeoul ? await seoul(key, lon, lat) : await tago(key, lon, lat);
+      break;
+    } catch (e) {
+      // TAGO "가용한 세션이 존재하지 않습니다" 등 일시 오류는 잠시 후 재시도
+      if (attempt >= 2 || !/세션|session|timeout|일시/i.test((e as Error).message)) throw e;
+      await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+    }
+  }
   const near = stops
     .filter((s) => Number.isFinite(s.lon) && Number.isFinite(s.lat))
     .map((s) => ({ name: s.name, distance: distanceMeters([lon, lat], [s.lon, s.lat]) }))
