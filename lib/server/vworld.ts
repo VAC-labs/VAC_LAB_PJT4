@@ -11,13 +11,29 @@ async function call(path: string, params: Record<string, string>) {
     pageNo: "1",
     ...params,
   });
-  const res = await fetch(`${VW}/${path}?${q}`, { next: { revalidate: 86400 } });
+  // 오류 응답이 하루 동안 캐시되지 않도록 성공 여부와 관계없이 매번 조회
+  const res = await fetch(`${VW}/${path}?${q}`, { cache: "no-store" });
+  const text = await res.text();
+  let json: any;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    throw new Error(`브이월드 ${path} 응답 오류 (${res.status}): ${text.replace(/\s+/g, " ").slice(0, 160)}`);
+  }
   if (!res.ok) throw new Error(`브이월드 ${path} 실패 (${res.status})`);
-  return res.json();
+  // 인증키·도메인 오류는 HTTP 200 + response.status=ERROR 로 옴
+  const err = json?.response?.error || (json?.response?.status === "ERROR" ? json.response : null);
+  if (err) throw new Error(`브이월드 ${path}: ${err.text || err.code || JSON.stringify(err).slice(0, 160)}`);
+  return json;
 }
 
 function fields(json: any, root: string): any[] {
-  const f = json?.[root]?.field;
+  const node = json?.[root];
+  if (!node) {
+    // 예상한 형식이 아니면 원문 일부를 보여 원인 확인
+    throw new Error(`브이월드 응답 형식 확인 필요: ${JSON.stringify(json).slice(0, 200)}`);
+  }
+  const f = node.field;
   if (!f) return [];
   return Array.isArray(f) ? f : [f];
 }
