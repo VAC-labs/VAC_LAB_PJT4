@@ -177,3 +177,12 @@ header.topbar h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
 .summary-header .summary-eum-link { border-color: #d1d5db; background: #f9fafb; color: var(--ink-2); }
 .summary-header .summary-eum-link:hover { background: #f1f3f5; border-color: #9ca3af; color: var(--ink); }
 .summary-header .summary-eum-link::after { content: "→"; font-size: 13px; }
+
+/* 신축단가: AI 추천 배지 + 직접 선택 버튼 */
+.vaas-root .cost-remark { white-space: nowrap; }
+.vaas-root .cost-remark button + button { margin-left: 6px; }
+.vaas-root .cost-select { height: 26px; padding: 0 10px; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; color: var(--ink-2); font-size: 12px; font-weight: 600; }
+.vaas-root .cost-select:hover:not(:disabled) { border-color: var(--blue); color: var(--blue); }
+.vaas-root .cost-select[aria-pressed="true"] { border-color: var(--blue); background: var(--blue); color: #fff; }
+.vaas-root .cost-table-wrap .ai-preview-row .cost-select:not([aria-pressed="true"]) { color: var(--ink-2); font-weight: 600; }
+.vaas-root .cost-table-wrap .user-selected-row td { background: #eaf1ff; }
