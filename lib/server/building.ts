@@ -97,6 +97,25 @@ function floorUsesByBuilding(rows: any[]) {
 /** 표제부 → 동별 건물 정보 (주건축물 먼저, 연면적 큰 순) */
 export const buildingDebug: { floors: unknown } = { floors: null };
 
+/** 층별개요 응답 형태 확인용 */
+export async function probeFloors(pnu: string) {
+  const key = process.env.DATA_GO_KR_KEY || "";
+  const p = parsePnu(pnu);
+  const base = { serviceKey: key, sigunguCd: p.bcode.slice(0, 5), bjdongCd: p.bcode.slice(5, 10), platGbCd: p.mountain ? "1" : "0", bun: p.bun, ji: p.ji };
+  const variants: Record<string, string>[] = [
+    { _type: "json", numOfRows: "10", pageNo: "1" },
+    { numOfRows: "10", pageNo: "1" },
+    { _type: "json", numOfRows: "100", pageNo: "1" },
+  ];
+  const out = [];
+  for (const v of variants) {
+    const res = await fetch(`${HUB}/getBrFlrOulnInfo?${new URLSearchParams({ ...base, ...v })}`, { cache: "no-store" });
+    const t = await res.text();
+    out.push({ v, status: res.status, len: t.length, head: t.slice(0, 300) });
+  }
+  return out;
+}
+
 export async function buildingsByPnu(pnu: string): Promise<BuildingItem[]> {
   const [titles, floorRows] = await Promise.all([
     callAll("getBrTitleInfo", pnu),
