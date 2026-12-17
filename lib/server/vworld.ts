@@ -33,6 +33,10 @@ function fields(json: any, root: string): any[] {
     // 예상한 형식이 아니면 원문 일부를 보여 원인 확인
     throw new Error(`브이월드 응답 형식 확인 필요: ${JSON.stringify(json).slice(0, 200)}`);
   }
+  // 인증키·도메인 오류는 결과 안의 resultCode/resultMsg 로도 옴
+  if (node.resultCode && !["", "0", "00", "INFO-000", "NORMAL_SERVICE"].includes(String(node.resultCode))) {
+    throw new Error(`브이월드 ${root}: ${node.resultMsg || node.resultCode} (${node.resultCode})`);
+  }
   const f = node.field;
   if (!f) return [];
   return Array.isArray(f) ? f : [f];
