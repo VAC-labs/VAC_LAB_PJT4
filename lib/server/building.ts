@@ -95,14 +95,18 @@ function floorUsesByBuilding(rows: any[]) {
 }
 
 /** 표제부 → 동별 건물 정보 (주건축물 먼저, 연면적 큰 순) */
+export const buildingDebug: { floors: unknown } = { floors: null };
+
 export async function buildingsByPnu(pnu: string): Promise<BuildingItem[]> {
   const [titles, floorRows] = await Promise.all([
     callAll("getBrTitleInfo", pnu),
     callAll("getBrFlrOulnInfo", pnu).catch((e) => {
       console.error("층별개요", e);
+      buildingDebug.floors = String((e as Error).message);
       return [] as any[];
     }),
   ]);
+  if (!buildingDebug.floors || Array.isArray(floorRows) && floorRows.length) buildingDebug.floors = { count: floorRows.length, first: floorRows[0] || null, titlePk: titles[0]?.mgmBldrgstPk };
   const floors = floorUsesByBuilding(floorRows);
   const items = titles.map((t: any): BuildingItem & { main: boolean } => {
     const apr = clean(t.useAprDay);

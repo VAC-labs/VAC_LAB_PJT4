@@ -22,9 +22,19 @@ export async function nearestBusStop(lon: number, lat: number, inSeoul: boolean)
 async function readJson(res: Response, label: string) {
   const text = await res.text();
   busDebug.last = `${res.status} ${text.slice(0, 600)}`;
+  let parsed: any;
   try {
-    return JSON.parse(text);
+    parsed = JSON.parse(text);
   } catch {
+    parsed = undefined;
+  }
+  if (parsed !== undefined) {
+    if (res.status === 401 || res.status === 403 || /서비스키|SERVICE_KEY/i.test(String(parsed?.message || parsed?.error || ""))) {
+      throw new Error(`${label}: ${parsed?.message || "인증 실패"} (공공데이터포털 활용신청 필요)`);
+    }
+    return parsed;
+  }
+  {
     const msg = text.match(/<returnAuthMsg>([^<]+)/)?.[1] || text.match(/<errMsg>([^<]+)/)?.[1] || text.replace(/\s+/g, " ").slice(0, 120);
     throw new Error(`${label} 응답 오류: ${msg}${/SERVICE_KEY|NOT_REGISTERED|ACCESS_DENIED/i.test(text) ? " (공공데이터포털 활용신청 필요)" : ""}`);
   }
