@@ -8,7 +8,8 @@ import {
   standardLandsInBox,
   type Parcel,
 } from "@/lib/server/vworld";
-import { nearestBusStop } from "@/lib/server/bus";
+import { nearestBusStop, busDebug } from "@/lib/server/bus";
+import { standardLandEnvironment } from "@/lib/server/stdland";
 import { parsePnu } from "@/lib/pnu";
 import { centroidLonLat, contact, distanceMeters, projector, type LonLat } from "@/lib/geo";
 
@@ -37,7 +38,7 @@ function pick(props: Record<string, unknown>, patterns: RegExp[]) {
   }
   return null;
 }
-const ZONE = [/^prposarea1nm$/, /prposarea1/, /prposarea/, /spfc/, /용도지역/];
+const ZONE = [/^prposareanm1$/, /^prposarea1nm$/, /prposareanm/, /용도지역/];
 const USE = [/^ladusesittnnm$/, /ladusesittn/, /landuse/, /이용상황/];
 const ENV = [/envrn/, /srnd/, /envir/, /arnd/, /주위환경/];
 const YEAR = [/^stdryear$/, /year/];
@@ -60,34 +61,34 @@ async function nearestStandardLand(pnu: string, origin: LonLat, zone: string, us
       }
       for (const l of lands) Object.assign(l.props, byPnu.get(l.pnu) || {});
     }
-    const sample = lands[0].props;
-    debugSample = sample;
-    if (!pick(sample, ENV) && !lands.some((l) => pick(l.props, ENV))) {
-      errors.push(`표준지 주위환경 항목을 찾지 못했습니다 (항목: ${Object.keys(sample).join(", ")})`);
-      return null;
-    }
+    debugSample = lands[0].props;
     const matches = lands
       .filter((l) => l.point)
       .map((l) => ({
         l,
         zone: pick(l.props, ZONE)?.value || "",
         use: pick(l.props, USE)?.value || "",
-        env: pick(l.props, ENV)?.value || "",
         dist: distanceMeters(origin, l.point as LonLat),
       }))
-      .filter((m) => m.env && norm(m.zone) === norm(zone) && norm(m.use) === norm(use))
+      .filter((m) => norm(m.zone) === norm(zone) && norm(m.use) === norm(use))
       .sort((a, b) => a.dist - b.dist);
-    if (matches.length) {
-      const m = matches[0];
+    // 가까운 순으로 주위환경이 있는 표준지 (최대 3곳 확인)
+    for (const m of matches.slice(0, 3)) {
+      const env = await standardLandEnvironment(m.l.pnu);
+      if (!env?.environment) continue;
       return {
-        text: m.env,
+        text: env.environment,
         pnu: m.l.pnu,
-        year: pick(m.l.props, YEAR)?.value || "",
+        year: env.year || pick(m.l.props, YEAR)?.value || "",
         zone: m.zone,
         usage: m.use,
         distance: Math.round(m.dist),
-        address: String(m.l.props.ldCodeNm || m.l.props.ld_code_nm || ""),
+        address: [String(m.l.props.ldCodeNm || ""), String(m.l.props.mnnmSlno || "")].filter(Boolean).join(" "),
       };
+    }
+    if (matches.length) {
+      errors.push(`주위환경: 가까운 표준지 ${matches.slice(0, 3).map((m) => m.l.pnu).join(", ")}의 주위환경 값이 없습니다.`);
+      return null;
     }
   }
   errors.push(`주위환경: 반경 약 4km 안에 용도지역(${zone || "-"})·이용상황(${use || "-"})이 같은 표준지가 없습니다.`);
@@ -188,7 +189,7 @@ export async function GET(req: Request) {
     environment,
     planning,
     road: { text: contacts ? roadText(/한면/.test(roadSide) ? contacts.slice(0, 1) : contacts.slice(0, 2), roadSide) : null, contacts: contacts || [], roadSide },
-    ...(sp.get("debug") ? { debugSample } : {}),
+    ...(sp.get("debug") ? { debugSample, debugBus: busDebug.last } : {}),
     bus: bus ?? null,
     busChecked: bus !== undefined && !errors.some((e) => e.startsWith("버스정류장")),
     errors,

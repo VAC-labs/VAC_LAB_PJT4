@@ -1,5 +1,7 @@
 import { distanceMeters } from "@/lib/geo";
 
+export const busDebug: { last: string } = { last: "" };
+
 /**
  * 반경 내 가장 가까운 버스정류장 (직선거리, m)
  * - 서울: 서울특별시_정류소정보조회 서비스 (getStationByPos)
@@ -19,6 +21,7 @@ export async function nearestBusStop(lon: number, lat: number, inSeoul: boolean)
 
 async function readJson(res: Response, label: string) {
   const text = await res.text();
+  busDebug.last = `${res.status} ${text.slice(0, 600)}`;
   try {
     return JSON.parse(text);
   } catch {

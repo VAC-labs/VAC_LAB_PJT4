@@ -98,7 +98,10 @@ function floorUsesByBuilding(rows: any[]) {
 export async function buildingsByPnu(pnu: string): Promise<BuildingItem[]> {
   const [titles, floorRows] = await Promise.all([
     callAll("getBrTitleInfo", pnu),
-    callAll("getBrFlrOulnInfo", pnu).catch(() => [] as any[]),
+    callAll("getBrFlrOulnInfo", pnu).catch((e) => {
+      console.error("층별개요", e);
+      return [] as any[];
+    }),
   ]);
   const floors = floorUsesByBuilding(floorRows);
   const items = titles.map((t: any): BuildingItem & { main: boolean } => {
