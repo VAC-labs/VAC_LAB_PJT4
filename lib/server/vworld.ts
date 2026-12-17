@@ -75,3 +75,113 @@ export async function landPrice(pnu: string) {
   if (!row) return null;
   return { value: Number(row.pblntfPclnd), year: String(row.stdrYear) };
 }
+
+/* ───────── 연속지적도 (2D 데이터 API) ───────── */
+
+export interface Parcel {
+  pnu: string;
+  jibun: string;
+  rings: [number, number][][];
+}
+
+function vworldBase() {
+  const key = process.env.VWORLD_KEY;
+  if (!key) throw new Error("VWORLD_KEY 환경변수가 없습니다.");
+  return { key, domain: process.env.VWORLD_DOMAIN || "" };
+}
+
+function toRings(geom: any): [number, number][][] {
+  if (!geom) return [];
+  const polys: number[][][][] = geom.type === "MultiPolygon" ? geom.coordinates : geom.type === "Polygon" ? [geom.coordinates] : [];
+  return polys.map((p) => p[0].map(([x, y]) => [x, y] as [number, number]));
+}
+
+async function cadastral(params: Record<string, string>): Promise<Parcel[]> {
+  const q = new URLSearchParams({
+    service: "data",
+    version: "2.0",
+    request: "GetFeature",
+    data: "LP_PA_CBND_BUBUN",
+    ...vworldBase(),
+    geometry: "true",
+    attribute: "true",
+    format: "json",
+    crs: "EPSG:4326",
+    size: "1000",
+    ...params,
+  });
+  const res = await fetch(`https://api.vworld.kr/req/data?${q}`, { cache: "no-store" });
+  if (!res.ok) throw new Error(`브이월드 지적도 실패 (${res.status})`);
+  const json = await res.json();
+  const r = json?.response;
+  if (r?.status === "NOT_FOUND") return [];
+  if (r?.status && r.status !== "OK") throw new Error(`브이월드 지적도: ${r?.error?.text || r.status}`);
+  return (r?.result?.featureCollection?.features || []).map((f: any) => ({
+    pnu: String(f.properties?.pnu || ""),
+    jibun: String(f.properties?.jibun || ""),
+    rings: toRings(f.geometry),
+  }));
+}
+
+export async function parcelByPnu(pnu: string) {
+  return (await cadastral({ attrFilter: `pnu:=:${pnu}`, size: "1" }))[0] || null;
+}
+
+/** 경위도 범위 안의 필지 (최대 1000) */
+export async function parcelsInBox(minx: number, miny: number, maxx: number, maxy: number) {
+  return cadastral({ geomFilter: `BOX(${minx},${miny},${maxx},${maxy})` });
+}
+
+/* ───────── 표준지공시지가 ───────── */
+
+export interface StandardLand {
+  pnu: string;
+  props: Record<string, unknown>;
+  point: [number, number] | null;
+}
+
+/** 표준지공시지가 WFS (도형 + 속성). bbox = 경위도 */
+export async function standardLandsInBox(minx: number, miny: number, maxx: number, maxy: number): Promise<StandardLand[]> {
+  const q = new URLSearchParams({
+    ...vworldBase(),
+    typename: "dt_d152",
+    bbox: `${miny},${minx},${maxy},${maxx},EPSG:4326`,
+    maxFeatures: "1000",
+    srsName: "EPSG:4326",
+    output: "application/json",
+  });
+  const res = await fetch(`https://api.vworld.kr/ned/wfs/getReferLandPriceWFS?${q}`, { cache: "no-store" });
+  const text = await res.text();
+  let json: any;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    throw new Error(`표준지 WFS 응답 오류 (${res.status}): ${text.replace(/\s+/g, " ").slice(0, 160)}`);
+  }
+  const err = json?.response?.error;
+  if (err) throw new Error(`표준지 WFS: ${err.text || err.code}`);
+  return (json?.features || []).map((f: any) => {
+    const rings = toRings(f.geometry);
+    let point: [number, number] | null = null;
+    if (f.geometry?.type === "Point") point = f.geometry.coordinates;
+    else if (rings[0]?.length) {
+      const r = rings[0];
+      point = [r.reduce((s, p) => s + p[0], 0) / r.length, r.reduce((s, p) => s + p[1], 0) / r.length];
+    }
+    // WFS 좌표가 (위도, 경도) 순서로 오면 뒤집기
+    if (point && point[0] < 90 && point[1] > 90) point = [point[1], point[0]];
+    const props = f.properties || {};
+    return { pnu: String(props.pnu || props.PNU || ""), props, point };
+  });
+}
+
+/** 표준지공시지가 속성 (법정동 단위, 최신 연도) */
+export async function standardLandAttrs(ldCode: string) {
+  const year = new Date().getFullYear();
+  for (const stdrYear of [String(year), String(year - 1), String(year - 2)]) {
+    const json = await call("getReferLandPriceAttr", { ldCode, stdrYear, numOfRows: "1000" });
+    const rows = fields(json, "referLandPrices");
+    if (rows.length) return rows;
+  }
+  return [];
+}

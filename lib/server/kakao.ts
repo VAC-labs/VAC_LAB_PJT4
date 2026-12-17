@@ -79,7 +79,7 @@ export async function searchAddresses(query: string): Promise<AddressItem[]> {
 
 /** 반경 내 가장 가까운 버스정류장 (직선거리, m) */
 export async function nearestBusStop(x: string, y: string) {
-  const json = await get("search/keyword.json", { query: "버스정류장", x, y, radius: "1000", sort: "distance", size: "15" });
+  const json = await get("search/keyword.json", { query: "버스정류장", x, y, radius: "600", sort: "distance", size: "15" });
   const doc = (json.documents || []).find((d: any) => /버스정류장|정류장|정류소/.test(`${d.category_name} ${d.place_name}`));
   return doc ? { name: doc.place_name as string, distance: Number(doc.distance) } : null;
 }

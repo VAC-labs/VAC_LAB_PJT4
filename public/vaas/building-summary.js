@@ -17,6 +17,8 @@
  const value=id=>document.getElementById(id)?.value?.trim()||'';
  const material=kind=>Array.from(document.querySelectorAll('[id^="material-'+kind+'-"]')).find(cell=>cell.classList.contains('material-read'))?.textContent?.trim()||'판독불가';
  const serial=index=>{const letters=['가','나','다','라','마','바','사','아','자','차','카','타','파','하'];let n=index+1,result='';while(n>0){n--;result=letters[n%letters.length]+result;n=Math.floor(n/letters.length);}return result;};
+ // 받침 없거나 ㄹ 받침이면 '로', 그 외 '으로'
+ const josaRo=word=>{const ch=[...String(word)].reverse().find(c=>/[가-힣]/.test(c));if(!ch)return '로';const jong=(ch.charCodeAt(0)-0xAC00)%28;return jong===0||jong===8?'로':'으로';};
  const centerField=input=>{
   const style=getComputedStyle(input),measure=document.createElement('div');
   Object.assign(measure.style,{position:'absolute',visibility:'hidden',width:(input.clientWidth-8)+'px',font:style.font,lineHeight:style.lineHeight,whiteSpace:'pre-wrap',overflowWrap:'break-word'});
@@ -34,9 +36,13 @@
   const materialFor=(text,index)=>records.length>1&&index!==selected?'판독불가':text;
   fields[0].value=buildings.map((item,index)=>{
    const floors=item.floors?.replace(/(?:\s*\/\s*)?지하\s*0층/g,'').trim()||[item.ground!=null?'지상 '+item.ground+'층':'',Number(item.underground)>0?'지하 '+item.underground+'층':''].filter(Boolean).join(' / ');
-   return '일련번호('+serial(index)+') : '+[item.structure,item.roof,floors].filter(Boolean).join(' ')+' 건물로서,\n- 외벽 : '+exterior+'\n- 창호 : '+windows;
+   return [item.structure,item.roof,floors].filter(Boolean).join(' ')+' 건물로서,\n- 외벽 : '+exterior+'\n- 창호 : '+windows+' 등으로 마감하였음.';
   }).join('\n\n');
-  fields[3].value=buildings.map((item,index)=>'일련번호('+serial(index)+') : '+(item.usage||'건축물대장 조회 후 입력')).join('\n\n');
+  fields[3].value=buildings.map(item=>{
+   const usage=item.usage?item.usage+josaRo(item.usage)+' 이용 중임.':'건축물대장 조회 후 입력';
+   const floorLines=(item.floorUses||[]).map(line=>'- '+line);
+   return [usage,...floorLines].join('\n');
+  }).join('\n\n');
   modal.showModal();
   const topRule=modal.querySelector('.summary-rule').getBoundingClientRect();
   const bottomRule=modal.querySelector('.summary-bottom-rule').getBoundingClientRect();
@@ -45,7 +51,7 @@
   const table=modal.querySelector('.summary-table'),tableHeight=availableHeight*0.9;
   table.style.height=tableHeight+'px';
   const headerHeight=table.querySelector('thead').getBoundingClientRect().height;
-  const weights=[2.5,1,1,1.5,1.5,1,1],totalWeight=weights.reduce((sum,weight)=>sum+weight,0);
+  const lineCount=input=>input.value.split('\n').length,weights=[Math.max(2.5,lineCount(fields[0])*0.55),1,1,Math.max(1.5,lineCount(fields[3])*0.5),1.5,1,1],totalWeight=weights.reduce((sum,weight)=>sum+weight,0);
   fields.forEach((input,index)=>{
    const row=input.closest('tr'),cell=input.parentElement,style=getComputedStyle(cell);
    const rowHeight=(tableHeight-headerHeight-4)*weights[index]/totalWeight;

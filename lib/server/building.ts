@@ -61,11 +61,46 @@ export interface BuildingItem {
   underground: number | null;
   height: number | null;
   approval: string;
+  /** 건축물대장 층별개요 (예: "지상 2층 : 주택") */
+  floorUses: string[];
+}
+
+const FLOOR_ORDER: Record<string, number> = { 지하: 0, 지상: 1, 옥탑: 2 };
+
+/** 층별개요 → 관리번호(mgmBldrgstPk)별 "지상 2층 : 주택" 목록 */
+function floorUsesByBuilding(rows: any[]) {
+  const map = new Map<string, Map<string, { gb: string; no: number; uses: string[] }>>();
+  for (const r of rows) {
+    const pk = clean(r.mgmBldrgstPk) || clean(r.dongNm);
+    const gb = clean(r.flrGbCdNm) || "지상";
+    const no = Math.abs(Number(r.flrNo) || 0);
+    const use = clean(r.etcPurps) || clean(r.mainPurpsCdNm);
+    if (!map.has(pk)) map.set(pk, new Map());
+    const floors = map.get(pk)!;
+    const key = `${gb}|${no}`;
+    if (!floors.has(key)) floors.set(key, { gb, no, uses: [] });
+    const f = floors.get(key)!;
+    if (use && !f.uses.includes(use)) f.uses.push(use);
+  }
+  const out = new Map<string, string[]>();
+  for (const [pk, floors] of map) {
+    const list = [...floors.values()].sort((a, b) => {
+      const g = (FLOOR_ORDER[a.gb] ?? 1) - (FLOOR_ORDER[b.gb] ?? 1);
+      if (g) return g;
+      return a.gb === "지하" ? b.no - a.no : a.no - b.no; // 지하는 깊은 층부터
+    });
+    out.set(pk, list.map((f) => `${f.gb} ${f.no}층 : ${f.uses.join(", ") || "-"}`));
+  }
+  return out;
 }
 
 /** 표제부 → 동별 건물 정보 (주건축물 먼저, 연면적 큰 순) */
 export async function buildingsByPnu(pnu: string): Promise<BuildingItem[]> {
-  const titles = await callAll("getBrTitleInfo", pnu);
+  const [titles, floorRows] = await Promise.all([
+    callAll("getBrTitleInfo", pnu),
+    callAll("getBrFlrOulnInfo", pnu).catch(() => [] as any[]),
+  ]);
+  const floors = floorUsesByBuilding(floorRows);
   const items = titles.map((t: any): BuildingItem & { main: boolean } => {
     const apr = clean(t.useAprDay);
     return {
@@ -80,6 +115,7 @@ export async function buildingsByPnu(pnu: string): Promise<BuildingItem[]> {
       underground: num(t.ugrndFlrCnt),
       height: num(t.heit) || null,
       approval: apr.length === 8 ? `${apr.slice(0, 4)}-${apr.slice(4, 6)}-${apr.slice(6, 8)}` : apr,
+      floorUses: floors.get(clean(t.mgmBldrgstPk)) || floors.get(clean(t.dongNm)) || [],
     };
   });
   items.sort((a, b) => Number(b.main) - Number(a.main) || (b.area || 0) - (a.area || 0));
