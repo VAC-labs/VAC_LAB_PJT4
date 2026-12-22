@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { postToChannel } from "@/lib/server/naverworks";
+import { sendMail } from "@/lib/server/mail";
 
 export const dynamic = "force-dynamic";
 
@@ -41,10 +41,11 @@ export async function POST(req: Request) {
     hour12: false,
   }).format(new Date());
   const page = String(body.page || "").slice(0, 300);
-  const message = `[${SITE}] 수정 요청\n${text}\n\n${time}${page ? ` · ${page}` : ""}`;
+  const subject = `[${SITE}] 수정 요청 - ${text.replace(/\s+/g, " ").slice(0, 30)}${text.length > 30 ? "…" : ""}`;
+  const message = `${text}\n\n────────\n사이트: ${SITE}\n시각: ${time}${page ? `\n페이지: ${page}` : ""}\n(사이트 우측 하단 김비서로 보낸 수정 요청)`;
 
   try {
-    await postToChannel(message);
+    await sendMail(subject, message);
     return NextResponse.json({ ok: true });
   } catch (e) {
     console.error("feedback", e);
