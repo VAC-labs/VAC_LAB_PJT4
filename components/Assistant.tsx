@@ -82,7 +82,7 @@ export default function Assistant() {
                 {state === "sending" ? (
                   <span className="assistant-spin" />
                 ) : (
-                  <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
                     <path d="M3.4 20.4 21 12 3.4 3.6 3.4 10.1 15 12 3.4 13.9z" fill="currentColor" />
                   </svg>
                 )}
