@@ -21,6 +21,7 @@ ChatGPT로 만든 `VAAS_건물재조달원가분석` 화면을 그대로 옮기�
 | `/api/land-summary` | 토지특성·토지이용계획·버스정류장 (토지요항표) | 브이월드, 카카오 로컬 |
 | `/api/materials` | 사진 마감재 판독 + 신축단가 AI 추천 | Claude API (구조화 출력) |
 | `/api/roadview-config` | 카카오 지도 JavaScript 키 | — |
+| `/api/feedback` | 우측 하단 김비서 → 네이버웍스 집행부 메시지방에 봇으로 전송 | 네이버웍스 API 2.0 |
 
 ## 환경변수 (Vercel)
 
@@ -32,6 +33,9 @@ ChatGPT로 만든 `VAAS_건물재조달원가분석` 화면을 그대로 옮기�
 | `KAKAO_REST_KEY` | 카카오 REST API 키 |
 | `VWORLD_KEY` / `VWORLD_DOMAIN` | 브이월드 인증키 / 발급 시 등록한 도메인 |
 | `DATA_GO_KR_KEY` | 공공데이터포털 인증키(Decoding) — 건축물대장 |
+| `NAVER_WORKS_CLIENT_ID` / `NAVER_WORKS_CLIENT_SECRET` | 네이버웍스 Developer Console 앱 — 우측 하단 김비서 수정 요청 |
+| `NAVER_WORKS_SERVICE_ACCOUNT` / `NAVER_WORKS_PRIVATE_KEY` | 같은 앱의 서비스 계정·Private Key(파일 내용 전체) |
+| `NAVER_WORKS_BOT_ID` / `NAVER_WORKS_CHANNEL_ID` | 김비서 봇 ID / 집행부 메시지방 채널 ID |
 
 원본의 `OPENAI_API_KEY`, `OPENAI_MATERIAL_MODEL`, `JUSO_API_KEY`는 쓰지 않습니다 (주소 검색은 카카오로 대체).
 
