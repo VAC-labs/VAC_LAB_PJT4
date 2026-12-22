@@ -3,7 +3,6 @@
 import { memo, useEffect, useState } from "react";
 import Logo from "./Logo";
 import MenuDrawer from "./MenuDrawer";
-import Assistant from "./Assistant";
 import { HEADER_NOTE } from "@/lib/menu";
 import { MAIN_HTML } from "./markup";
 
@@ -60,7 +59,6 @@ export default function App() {
         <div className="company">{HEADER_NOTE}</div>
       </header>
       <Main />
-      <Assistant />
     </div>
   );
 }

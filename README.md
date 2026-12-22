@@ -21,7 +21,6 @@ ChatGPT로 만든 `VAAS_건물재조달원가분석` 화면을 그대로 옮기�
 | `/api/land-summary` | 토지특성·토지이용계획·버스정류장 (토지요항표) | 브이월드, 카카오 로컬 |
 | `/api/materials` | 사진 마감재 판독 + 신축단가 AI 추천 | Claude API (구조화 출력) |
 | `/api/roadview-config` | 카카오 지도 JavaScript 키 | — |
-| `/api/feedback` | 우측 하단 김비서 → 회사메일로 수정 요청 발송 | 네이버웍스 메일 SMTP |
 
 ## 환경변수 (Vercel)
 
@@ -33,8 +32,6 @@ ChatGPT로 만든 `VAAS_건물재조달원가분석` 화면을 그대로 옮기�
 | `KAKAO_REST_KEY` | 카카오 REST API 키 |
 | `VWORLD_KEY` / `VWORLD_DOMAIN` | 브이월드 인증키 / 발급 시 등록한 도메인 |
 | `DATA_GO_KR_KEY` | 공공데이터포털 인증키(Decoding) — 건축물대장 |
-| `SMTP_USER` / `SMTP_PASS` | 회사메일 주소 / 네이버웍스 외부 앱 비밀번호 — 우측 하단 김비서 수정 요청 메일 |
-| `MAIL_TO` | 선택. 받는 주소 (없으면 SMTP_USER) |
 
 원본의 `OPENAI_API_KEY`, `OPENAI_MATERIAL_MODEL`, `JUSO_API_KEY`는 쓰지 않습니다 (주소 검색은 카카오로 대체).
 
@@ -45,3 +42,7 @@ npm install
 cp .env.example .env.local   # 키 입력
 npm run dev
 ```
+
+## 김비서 (수정 요청)
+
+우측 하단 김비서는 모든 VAC lab 사이트 공용입니다. `app/layout.tsx`에서 `https://vac-lab-pjt-1.vercel.app/assistant.js`를 불러오며, 메일 설정은 가치형성요인 비교(PJT1) Vercel에만 있습니다.
